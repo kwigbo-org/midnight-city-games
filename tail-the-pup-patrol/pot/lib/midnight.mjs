@@ -4,13 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket } from 'ws';
 import * as Rx from 'rxjs';
-import { CompiledContract } from '@midnight-ntwrk/midnight-js-protocol/v9/compact-js';
-import { DustSecretKey, LedgerParameters, ZswapSecretKeys } from '@midnight-ntwrk/midnight-js-protocol/v9';
-import { indexerPublicDataProvider } from '@midnight-ntwrk/midnight-js-indexer-public-data-provider';
-import { httpClientProofProvider } from '@midnight-ntwrk/midnight-js-http-client-proof-provider';
-import { NodeZkConfigProvider } from '@midnight-ntwrk/midnight-js-node-zk-config-provider';
-import { levelPrivateStateProvider } from '@midnight-ntwrk/midnight-js-level-private-state-provider';
-import { FluentWalletBuilder, MidnightWalletProvider, WalletFactory } from '@midnight-ntwrk/testkit-js';
+import { CompiledContract } from '@midnightntwrk/midnight-js-protocol/v9/compact-js';
+import { DustSecretKey, LedgerParameters, ZswapSecretKeys } from '@midnightntwrk/midnight-js-protocol/v9';
+import { indexerPublicDataProvider } from '@midnightntwrk/midnight-js-indexer-public-data-provider';
+import { httpClientProofProvider } from '@midnightntwrk/midnight-js-http-client-proof-provider';
+import { NodeZkConfigProvider } from '@midnightntwrk/midnight-js-node-zk-config-provider';
+import { levelPrivateStateProvider } from '@midnightntwrk/midnight-js-level-private-state-provider';
+import { FluentWalletBuilder, MidnightWalletProvider, WalletFactory } from '@midnightntwrk/testkit-js';
 import { DustWallet, InMemoryTransactionHistoryStorage, ShieldedWallet, UnshieldedWallet, WalletEntrySchema, createKeystore, mergeWalletEntries } from '@midnightntwrk/wallet-sdk';
 
 // The indexer client needs a global WebSocket.
@@ -49,7 +49,7 @@ export async function chainTime() {
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Which pot contract: tail-pot (v1), tail-pot-v2 or tail-pot-v3. TAIL_POT_CONTRACT picks.
 export const CONTRACT = process.env.TAIL_POT_CONTRACT ?? 'tail-pot';
-if (!/^(tail-pot(-v[2-5])?|sponsor-slots)$/.test(CONTRACT)) throw new Error('TAIL_POT_CONTRACT must be tail-pot, tail-pot-v2 to tail-pot-v5, or sponsor-slots');
+if (!/^(tail-pot(-v[2-6])?|sponsor-slots)$/.test(CONTRACT)) throw new Error('TAIL_POT_CONTRACT must be tail-pot, tail-pot-v2 to tail-pot-v6, or sponsor-slots');
 export const zkConfigPath = path.resolve(here, '..', 'contract', 'managed', CONTRACT);
 export const PRIVATE_STATE_ID = 'TailPotState';
 

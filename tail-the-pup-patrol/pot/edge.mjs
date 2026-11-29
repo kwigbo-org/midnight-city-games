@@ -3,7 +3,7 @@
 // pay carol (the test wallet), so test payouts come back to it.
 //   node edge.mjs
 import { randomBytes } from 'node:crypto';
-import { submitCallTx } from '@midnight-ntwrk/midnight-js-contracts';
+import { submitCallTx } from '@midnightntwrk/midnight-js-contracts';
 import { chainTime } from './lib/midnight.mjs';
 import { KEYS, bytes, sha, deployment, walletUp, loadContract, ledgerNow, addressBytes, PRIVATE_STATE_ID } from './pot.mjs';
 

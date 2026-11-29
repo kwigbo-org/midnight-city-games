@@ -1,7 +1,9 @@
 // node --test ties.test.mjs : who shares the pot in a true tie (v4).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tieWinners } from './ties.mjs';
+import { tieWinners as all } from './ties.mjs';
+// Who wins and where they're paid (the result also lists each winner's joined ids and wallets).
+const tieWinners = (ps) => all(ps).map(({ id, address }) => ({ id, address }));
 test('separate wallets: separate winners, sorted by wallet', () => {
   assert.deepEqual(tieWinners([{ id: 'b', wallets: ['w2'] }, { id: 'a', wallets: ['w1'] }]), [{ id: 'a', address: 'w1' }, { id: 'b', address: 'w2' }]);
 });

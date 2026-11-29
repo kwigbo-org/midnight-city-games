@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node=/opt/node/bin/node
-export TAIL_RULES="${TAIL_RULES:-/var/www/tail/current/rules.json}" TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v4.json}"
+export TAIL_RULES="${TAIL_RULES:-/var/www/tail/current/rules.json}" TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v6.json}"
 race="${1:?run id or auto}"
 [ "$race" = auto ] && race=$($node call-v3.mjs run-id | awk '{print $1}')
 [[ "$race" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-[a-z]+$ ]] || { echo "bad run id"; exit 1; }

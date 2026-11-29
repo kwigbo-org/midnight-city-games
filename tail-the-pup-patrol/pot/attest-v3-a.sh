@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node=/opt/node/bin/node
-export TAIL_RULES=/var/www/tail/current/rules.json TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v4.json}"
+export TAIL_RULES=/var/www/tail/current/rules.json TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v6.json}"
 race="${1:?run id or auto}"
 [ "$race" = auto ] && race=$($node call-v3.mjs run-id | awk '{print $1}')
 [[ "$race" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-[a-z]+$ ]] || { echo "bad run id"; exit 1; }
@@ -38,5 +38,5 @@ for i in $(seq 30); do curl -sf -m 2 http://127.0.0.1:6300/version >/dev/null &&
 raw=$(timeout 1500 $node call-v3.mjs attest A "$race" "$file" 2>&1) && rc=0 || rc=$?
 grep -v "RPC-CORE\|^\s*at \|API/INIT\|INFO" <<<"$raw" || true
 # Posting the same outcome again is refused: that is this judge's vote standing, not a failure.
-grep -q "already attested this outcome" <<<"$raw" && rc=0
+grep -q "already attested this outcome\|already on record" <<<"$raw" && rc=0
 exit $rc

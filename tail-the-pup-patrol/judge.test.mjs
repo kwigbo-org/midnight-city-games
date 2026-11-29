@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { judge, practice, routeOf, sightFrom, labels, fishThrough, senses, newcomersFor, glanceBegins, glanceState, glanceChance, roundAt, roundTime } from './judge.mjs';
+import { judge, practice, routeOf, sightFrom, labels, fishThrough, senses, newcomersFor, glanceBegins, glanceState, glanceChance, roundAt, roundTime, noticedBy, glanceBeginAt } from './judge.mjs';
 import { countsAsRun } from './judge.mjs';
 import { verifyRound, beaconGaps, neededRounds, trustedBeacon } from './beacon.mjs';
 import { fromSnapshot, applyDelta, drift, clone } from './citystate.mjs';
@@ -438,14 +438,37 @@ test('back glance: newcomers are ignored by it', () => {
   assert.equal(fresh.n.glancedSeconds, undefined);
 });
 
-test('back glance (a glance every round): a too-close follower is caught; one at the ideal distance still finishes', () => {
-  // Behind along the route: on the straights 3.6 is inside the 4-tile glance and 5 is outside; at the
-  // corners the straight-line distance shrinks, so the ideal follower can be glanced at there too.
+test('v4.1 glance (a glance every round): the closest follower within 6 is noticed and caught; one far back is not', () => {
   const g = { ...rules, pace: undefined };
-  const close = byId(judge(g, allRounds(run({ c: behind(3.6) }, { seconds: 700 }))));
-  const ideal = byId(judge(g, allRounds(run({ i: behind(5) }, { seconds: 700 }))));
-  assert.equal(close.c.status, 'caught');
-  assert.equal(ideal.i.status, 'tailed to the end');
+  const near = byId(judge(g, allRounds(run({ n: behind(5) }, { seconds: 700 }))));
+  const far = byId(judge(g, allRounds(run({ f: behind(10) }, { seconds: 700 }))));
+  assert.equal(near.n.status, 'caught');
+  assert.ok(near.n.noticed >= 2, 'caught by being noticed (1.5 each, caught at 3)');
+  assert.equal(far.f.status, 'tailed to the end');
+});
+
+test('v4.1 glance: it notices only the closest player behind it, not a newcomer, not one in front, not one out', () => {
+  const r = { ...rules, map: undefined };
+  const pup = { spaceId: 'central', x: 50, y: 40 }, heading = [1, 0]; // walking east: behind is west
+  const P = (id, extra = {}) => ({ id, out: null, isNew: false, ...extra });
+  const agents = { a: { spaceId: 'central', x: 45, y: 40 }, b: { spaceId: 'central', x: 46, y: 40 }, c: { spaceId: 'central', x: 53, y: 40 }, d: { spaceId: 'central', x: 47, y: 40 }, e: { spaceId: 'central', x: 48, y: 40 }, f: { spaceId: 'central', x: 43, y: 40 } };
+  // b (4 behind) is closer than a (5); c is in front; d is a newcomer; e is out; f is 7 away.
+  const players = [P('a'), P('b'), P('c'), P('d', { isNew: true }), P('e', { out: { why: 'caught' } }), P('f')];
+  assert.equal(noticedBy(r, players, agents, pup, heading, null), 'b');
+  assert.equal(noticedBy(r, [P('a'), P('f')], agents, pup, heading, null), 'a');
+  assert.equal(noticedBy(r, [P('f')], agents, pup, heading, null), null, 'beyond closest.distance');
+  assert.equal(noticedBy(r, players, agents, pup, [0, 0], null), null, 'a dog standing still faces nowhere');
+  // A tie: the first by id.
+  const tie = { x1: { spaceId: 'central', x: 45, y: 40 }, x0: { spaceId: 'central', x: 50, y: 45 } };
+  assert.equal(noticedBy(r, [P('x1'), P('x0')], tie, pup, heading, null), 'x0');
+});
+
+test('v4.1 glance: the glance in effect (for once per glance), from its begin times', () => {
+  const G = rules.glance, t = 1_000_000;
+  assert.equal(glanceBeginAt(G, [t], t), null, 'the cue: not looking yet');
+  assert.equal(glanceBeginAt(G, [t], t + G.cueSeconds * 1000), t);
+  assert.equal(glanceBeginAt(G, [t], t + (G.cueSeconds + G.seconds) * 1000), null, 'over');
+  assert.equal(glanceBeginAt(G, [t, t + 3000], t + 3000 + G.cueSeconds * 1000), t + 3000, 'the latest glance that is looking');
 });
 
 // A straight street: the dog steps one tile east a reading (two a second).

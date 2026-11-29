@@ -4,7 +4,7 @@
 //   node call.mjs settle <race id> <race file>
 //   node call.mjs status
 import { readFileSync } from 'node:fs';
-import { submitCallTx } from '@midnight-ntwrk/midnight-js-contracts';
+import { submitCallTx } from '@midnightntwrk/midnight-js-contracts';
 import { KEYS, bytes, deployment, walletUp, loadContract, outcomeOf, ledgerNow, potNight, raceIdFor, addressBytes, saveOutcome, savedOutcome, PRIVATE_STATE_ID } from './pot.mjs';
 const [cmd, ...a] = process.argv.slice(2);
 const dep = deployment(); if (!dep) { console.log('not deployed'); process.exit(1); }

@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 process.env.TAIL_POT_CONTRACT = 'tail-pot-v2';
 // 0.5 DUST over the wallet's fee estimate (lib/midnight.mjs): without it, enter and sponsor can be underpaid.
 process.env.TAIL_POT_FEE_OVERHEAD ??= '500000000000000';
-const { submitCallTx } = await import('@midnight-ntwrk/midnight-js-contracts');
+const { submitCallTx } = await import('@midnightntwrk/midnight-js-contracts');
 const { KEYS, walletUp, ledgerNow, PRIVATE_STATE_ID } = await import('./pot.mjs');
 const v2 = await import('./pot-v2.mjs');
 const { chainTime } = await import('./lib/midnight.mjs');

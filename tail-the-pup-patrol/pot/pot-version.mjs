@@ -5,6 +5,6 @@ import { readFileSync } from 'node:fs';
 const file = process.env.TAIL_POT_DEPLOYMENT ?? new URL('./deployment-v3.json', import.meta.url);
 let version = 3;
 try { version = Number(JSON.parse(readFileSync(file, 'utf8')).version) || 3; } catch { /* none yet: v3 */ }
-if (![3, 4, 5].includes(version)) throw new Error(`unknown pot version ${version} in ${file}`);
+if (![3, 4, 5, 6].includes(version)) throw new Error(`unknown pot version ${version} in ${file}`);
 process.env.TAIL_POT_CONTRACT = version === 3 ? 'tail-pot-v3' : `tail-pot-v${version}`;
 export const POT_VERSION = version;

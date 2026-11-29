@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node=/opt/node/bin/node
-export TAIL_RULES="${TAIL_RULES:-/var/www/tail/current/rules.json}" TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v4.json}"
+export TAIL_RULES="${TAIL_RULES:-/var/www/tail/current/rules.json}" TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v6.json}"
 which="${1:-upcoming}"
 case "$which" in upcoming) read -r race start < <($node call-v3.mjs run-id upcoming) ;; next) read -r race start < <($node call-v3.mjs run-id next) ;; today) read -r race start < <($node call-v3.mjs run-id) ;; *) echo "upcoming|next|today"; exit 1 ;; esac
 [[ "$race" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-[a-z]+$ ]] || { echo "no scheduled run ($which)"; exit 1; }

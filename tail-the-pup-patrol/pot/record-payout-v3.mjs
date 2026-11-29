@@ -47,8 +47,16 @@ const sponsor = bids > 0 ? { wallet: v3.hex(l.topWallet.lookup(saved.race)), bid
 // Only what went to the pot winner the judges agreed on counts: any other output (a wallet's change)
 // isn't the pot's.
 const toWinner = (owner) => { try { return winnerWallets.includes(v3.hex(v3.addressBytes(String(owner).toLowerCase()))); } catch { return false; } };
+// The leaderboard's key: the run's label (names shared by two agents get a short id piece).
+const labelOf = (id) => { const p = players.find((x) => x.id === id); return p ? (p.label ?? p.name ?? null) : null; };
+// Who each output went to, by wallet: the winners (in the order the judges named them) and the rookie.
+const nameAt = new Map();
+if (V4) saved.winner.slice(0, Number(saved.winners)).forEach((w, i) => { const id = (winnerIds ?? [])[i] ?? (i === 0 ? winnerId : null); if (id) nameAt.set(v3.hex(w), labelOf(id)); });
+else if (saved.hasWinner && winnerId) nameAt.set(v3.hex(saved.winner), labelOf(winnerId));
+if (saved.hasRookie && rookieId) nameAt.set(v3.hex(saved.rookie), labelOf(rookieId));
+const nameFor = (owner) => { try { return nameAt.get(v3.hex(v3.addressBytes(String(owner).toLowerCase()))) ?? null; } catch { return null; } };
 const paid = saved.kind === 0n && winnerWallets.length
-  ? (t.unshieldedCreatedOutputs ?? []).filter((o) => o.tokenType === NIGHT && toWinner(o.owner)).map((o) => ({ to: o.owner, night: String(o.value) }))
+  ? (t.unshieldedCreatedOutputs ?? []).filter((o) => o.tokenType === NIGHT && toWinner(o.owner)).map((o) => ({ to: o.owner, night: String(o.value), ...(nameFor(o.owner) ? { name: nameFor(o.owner) } : {}) }))
   : [];
 const entry = {
   race,

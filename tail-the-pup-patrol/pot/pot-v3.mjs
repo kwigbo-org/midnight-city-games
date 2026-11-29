@@ -60,7 +60,7 @@ export async function outcomeV3(raceId, run, operatorAddress, organizerAgentId =
   const skipped = [];
   // v4 (Season 3): every eligible finisher in a true tie with the best one shares the pot. A true tie is
   // the same mean tail and seconds seen (as the judge rounds them); agents sharing a wallet are one winner.
-  const v4 = ['tail-pot-v4', 'tail-pot-v5'].includes(process.env.TAIL_POT_CONTRACT), v5 = process.env.TAIL_POT_CONTRACT === 'tail-pot-v5';
+  const v4 = ['tail-pot-v4', 'tail-pot-v5', 'tail-pot-v6'].includes(process.env.TAIL_POT_CONTRACT), v5 = ['tail-pot-v5', 'tail-pot-v6'].includes(process.env.TAIL_POT_CONTRACT);
   const eligible = []; // v5: every finisher with a wallet of its own (not the organizer's), in the judge's order
   const group = []; // [{ id, wallets }] in the judge's order: every eligible tied finisher
   if (kind === 0n) {
