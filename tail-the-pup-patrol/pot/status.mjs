@@ -1,7 +1,7 @@
 // Wallet status for the pot test: synced balances of the carol test wallet.
 // With "fund": asks the Preview faucet if the wallet has no tNIGHT, and registers NIGHT for DUST.
 import { readFileSync } from 'node:fs';
-import { waitForFunds } from '@midnight-ntwrk/testkit-js';
+import { waitForFunds } from '@midnightntwrk/testkit-js';
 import { buildWallet, startAndSync, nightOf, CONFIG } from './lib/midnight.mjs';
 const seed = JSON.parse(readFileSync(process.env.TAIL_POT_WALLET ?? process.env.HOME + '/midnight/keys/carol-preview.json', 'utf8')).seed;
 const w = await buildWallet({ kind: /^[0-9a-f]{64}$/i.test(seed) ? 'seed' : 'mnemonic', value: seed });

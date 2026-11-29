@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 process.env.TAIL_POT_CONTRACT = 'tail-pot-v4';
 process.env.TAIL_POT_DEPLOYMENT ??= new URL('./deployment-v4.json', import.meta.url).pathname;
-const { deployContract } = await import('@midnight-ntwrk/midnight-js-contracts');
+const { deployContract } = await import('@midnightntwrk/midnight-js-contracts');
 const { walletUp, PRIVATE_STATE_ID } = await import('./pot.mjs');
 const v3 = await import('./pot-v3.mjs');
 const { NIGHT_HEX } = await import('./lib/midnight.mjs');

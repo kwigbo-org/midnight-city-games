@@ -127,8 +127,17 @@ async function accept(runId, body) {
     // Anything held from before (the approval step's folder) that no run points at: removed.
     if (existsSync(PENDING)) for (const f of readdirSync(PENDING)) if (FILE.test(f)) drop(f, state);
     console.log(`${new Date().toISOString()} ${runId}: banner ${file} on the site`);
+    refreshPot(); // the chain has the bid: the page's pot data (bid count, top bid) follows at once
     return [200, { status: 'shown' }];
   });
+}
+
+// The page's pot data, refreshed the moment a banner is accepted (that's when the chain shows the bid),
+// so the bid and its banner appear together. Not run here: touching <web>/.refresh-pot starts the same
+// tail-pot-balance service the minute timer starts (tail-pot-refresh.path), so systemd runs one refresh at
+// a time, in its own unit.
+function refreshPot() {
+  try { writeFileSync(`${web}/.refresh-pot`, `${new Date().toISOString()}\n`); } catch (e) { console.error(`${new Date().toISOString()} pot data refresh not triggered: ${e.message}`); }
 }
 
 const HOLD_MS = 600_000, HOLD_MAX = 20, HOLD_PER_SENDER = 3;

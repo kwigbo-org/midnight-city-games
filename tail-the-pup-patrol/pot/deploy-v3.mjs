@@ -7,7 +7,7 @@
 // keys are public keys (judge-key.mjs prints them), in slot order A, B, C, D, E.
 import { readFileSync } from 'node:fs';
 process.env.TAIL_POT_CONTRACT = 'tail-pot-v3';
-const { deployContract } = await import('@midnight-ntwrk/midnight-js-contracts');
+const { deployContract } = await import('@midnightntwrk/midnight-js-contracts');
 const { walletUp, PRIVATE_STATE_ID } = await import('./pot.mjs');
 const v3 = await import('./pot-v3.mjs');
 const { NIGHT_HEX } = await import('./lib/midnight.mjs');

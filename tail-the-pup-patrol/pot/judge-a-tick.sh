@@ -9,7 +9,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 node=/opt/node/bin/node
-export TAIL_RULES=/var/www/tail/current/rules.json TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v4.json}"
+export TAIL_RULES=/var/www/tail/current/rules.json TAIL_POT_DEPLOYMENT="${TAIL_POT_DEPLOYMENT:-deployment-v6.json}"
 exec 8>"$HOME/judge-a/.tick.lock"; flock -n 8 || exit 0
 race=$($node call-v3.mjs run-id 2>/dev/null | awk '{print $1}')
 [[ "$race" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-[a-z]+$ ]] || exit 0
@@ -37,5 +37,11 @@ if [[ "$j" == *settled=yes* ]]; then
   grep -qF "\"$next\"" "outcomes-v3/$contract/opened.json" 2>/dev/null || ./open-run-v3-a.sh >> logs/open.log 2>&1
   exit 0
 fi
-[[ "$j" == *agreed=yes* ]] && { ./settle-v3-a.sh "$race" >> logs/settle.log 2>&1; exit 0; }
+# Agreed: settle. On a v6 pot every judge's vote goes on record too: if judge A hasn't posted, it posts now.
+if [[ "$j" == *agreed=yes* ]]; then
+  ./settle-v3-a.sh "$race" >> logs/settle.log 2>&1
+  ver=$($node -e "console.log(JSON.parse(require('fs').readFileSync(process.env.TAIL_POT_DEPLOYMENT, 'utf8')).version ?? 0)" 2>/dev/null || echo 0)
+  if [ "$ver" -ge 6 ] && [[ "$j" == *A=no* ]]; then ./attest-v3-a.sh "$race" >> logs/attest.log 2>&1; fi
+  exit 0
+fi
 ./attest-v3-a.sh "$race" >> logs/attest.log 2>&1

@@ -21,11 +21,12 @@ import { readFileSync, existsSync } from 'node:fs';
 // The contract (v3 or v4) comes from the deployment file: pot-version.mjs, imported above.
 // 0.5 DUST over the wallet's fee estimate (lib/midnight.mjs): calls that take tNIGHT can be underpaid without it.
 process.env.TAIL_POT_FEE_OVERHEAD ??= '500000000000000';
-const { submitCallTx } = await import('@midnight-ntwrk/midnight-js-contracts');
+const { submitCallTx } = await import('@midnightntwrk/midnight-js-contracts');
 const { KEYS, walletUp, ledgerNow, PRIVATE_STATE_ID } = await import('./pot.mjs');
 const v3 = await import('./pot-v3.mjs');
 const { chainTime } = await import('./lib/midnight.mjs');
-const V4 = ['tail-pot-v4', 'tail-pot-v5'].includes(process.env.TAIL_POT_CONTRACT), V5 = process.env.TAIL_POT_CONTRACT === 'tail-pot-v5';
+// v4 and later: the tie split; v5 and later: the rookie tenth (v6 = v5 + every judge's vote on record).
+const V4 = ['tail-pot-v4', 'tail-pot-v5', 'tail-pot-v6'].includes(process.env.TAIL_POT_CONTRACT), V5 = ['tail-pot-v5', 'tail-pot-v6'].includes(process.env.TAIL_POT_CONTRACT);
 const noRookie = () => (V5 ? { hasRookie: false, rookie: v3.ZERO } : {});
 
 const RUN_ID = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}-[a-z]+$/;

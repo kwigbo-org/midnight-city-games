@@ -212,7 +212,7 @@ case "${1:-}" in
     [ -f "$file" ] || { log "no recording $file yet"; exit 0; }
     out=$(node call-v3.mjs attest "$TAIL_JUDGE_SLOT" "$run" "$file" 2>&1) && rc=0 || rc=$?
     { grep -v "RPC-CORE\|^\s*at " <<<"$out" || true; } | tail -4
-    grep -q "already attested this outcome\|already agreed" <<<"$out" && rc=0
+    grep -q "already attested this outcome\|already agreed\|already on record" <<<"$out" && rc=0
     exit $rc
     ;;
   *) sed -n '2,15p' "$0"; exit 2 ;;

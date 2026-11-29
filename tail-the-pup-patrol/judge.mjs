@@ -159,7 +159,38 @@ function sharing(agents, id, pos) {
 }
 
 // One reading for one player. dt: seconds since the previous usable reading (capped).
-function step(rules, p, pos, pup, [hx, hy], ms, dt, sees, agents = null, { glance = false, pupPrev = null } = {}) {
+// Season 4.1 (glance.closest): who the dog notices when it looks back: the closest agent behind it (not a
+// newcomer, not out), within closest.distance, with a clear line of sight (fish lets it see through
+// thin walls, as in front). Ties: the first by id. null if none. Asked on every reading of a glance: anyone
+// who is the closest one behind it at some moment of the glance is noticed, each once per glance (step).
+export function noticedBy(rules, players, agents, pup, [hx, hy], sees) {
+  const C = rules.glance?.closest;
+  if (!C || !(hx || hy)) return null;
+  const cosView = Math.cos(((rules.spot.viewAngle ?? 90) * Math.PI) / 180);
+  let best = null;
+  for (const p of players) {
+    if (p.out || p.isNew) continue;
+    const pos = own(agents, p.id);
+    if (!pos) continue;
+    const d = dist(pos, pup);
+    if (!Number.isFinite(d) || d <= 0 || d > C.distance) continue;
+    if ((hx * (pos.x - pup.x) + hy * (pos.y - pup.y)) / (Math.hypot(hx, hy) * d) > cosView + 1e-9) continue; // in front
+    if (sees && !sees(pup, pos, senses(rules, pos).through)) continue;
+    if (!best || d < best.d - 1e-9 || (Math.abs(d - best.d) <= 1e-9 && p.id < best.id)) best = { id: p.id, d };
+  }
+  return best?.id ?? null;
+}
+// The glance in effect at ms (its begin time, for "once per glance"), or null.
+export function glanceBeginAt(G, begins, ms) {
+  for (let k = begins.length - 1; k >= 0; k--) {
+    const at = ms - begins[k];
+    if (at >= (G.cueSeconds + G.seconds) * 1000) break;
+    if (at >= G.cueSeconds * 1000) return begins[k];
+  }
+  return null;
+}
+
+function step(rules, p, pos, pup, [hx, hy], ms, dt, sees, agents = null, { glance = false, pupPrev = null, noticed = null, glanceBegin = null } = {}) {
   const S = rules.spot, U = rules.suspicion, SM = rules.smell, NC = rules.newcomer, PM = rules.pace;
   const d = dist(pos, pup);
   // Season 4, pace matching: within PM.distance, stepping the same way as the dog on the same reading,
@@ -195,16 +226,26 @@ function step(rules, p, pos, pup, [hx, hy], ms, dt, sees, agents = null, { glanc
   const G = rules.glance;
   // Behind needs a heading: a dog standing still faces nowhere in particular.
   // Newcomers are ignored by glances.
-  const glimpsed = !!(glance && G && !p.isNew && (hx || hy) && Number.isFinite(d) && d > 0 && !front && d <= G.distance && (!sees || sees(pup, pos, through)));
+  // Season 4.1 (G.closest): only the one it notices (noticedBy), and being noticed costs closest.impact
+  // suspicion at once, once per glance, on top of being seen.
+  const glimpsed = G?.closest ? !!(glance && noticed === p.id)
+    : !!(glance && G && !p.isNew && (hx || hy) && Number.isFinite(d) && d > 0 && !front && d <= G.distance && (!sees || sees(pup, pos, through)));
   if (glimpsed) p.glancedSeconds = (p.glancedSeconds ?? 0) + dt;
-  const seen = d < ring || (d <= reach && front && (!sees || sees(pup, pos, through))) || glimpsed || heard
+  let noticedNow = false;
+  if (glimpsed && G?.closest && glanceBegin !== null && p.noticedIn !== glanceBegin) {
+    p.noticedIn = glanceBegin; p.noticed = (p.noticed ?? 0) + 1;
+    p.sus += G.closest.impact; noticedNow = true;
+  }
+  // closest.alsoSeen false: being noticed costs only its impact, not the per-second climb as well.
+  const glanceSeen = glimpsed && (G?.closest ? G.closest.alsoSeen !== false : true);
+  const seen = d < ring || (d <= reach && front && (!sees || sees(pup, pos, through))) || glanceSeen || heard
     || (smelly && d <= SM.noseDistance); // the nose: from any side, through anything
   // A newcomer close in (within NC.within) and not smelly: suspicion rises at NC.suspicionFactor.
   const rate = p.isNew && NC && !smelly && d <= NC.within ? NC.suspicionFactor : 1;
   if (seen) {
     p.sus += U.perSecondSeen * rate * dt; p.seenSeconds += dt;
     if (!p.seen) { p.sightings++; p.spotsAt.push([pup.x, pup.y]); }
-  } else p.sus = Math.max(0, p.sus - U.drainPerSecond * dt);
+  } else if (!noticedNow) p.sus = Math.max(0, p.sus - U.drainPerSecond * dt); // the notice's impact isn't drained on its own reading
   p.seen = seen;
   p.maxSus = Math.max(p.maxSus, p.sus);
   if (Number.isFinite(d)) { p.tailSum += Math.abs(d - rules.idealDistance) * dt; p.tailT += dt; }
@@ -233,7 +274,7 @@ const summary = (p, endMs) => ({
   seenSeconds: round(p.seenSeconds, 1), sightings: p.sightings, maxSuspicion: round(p.maxSus),
   meanTail: p.tailT ? round(p.tailSum / p.tailT) : null,
   ...(p.isNew ? { newcomer: true } : {}), ...(p.smellySeconds ? { smellySeconds: round(p.smellySeconds, 1) } : {}),
-  ...(p.glancedSeconds ? { glancedSeconds: round(p.glancedSeconds, 1) } : {}), ...(p.heardSeconds ? { heardSeconds: round(p.heardSeconds, 1) } : {}),
+  ...(p.glancedSeconds ? { glancedSeconds: round(p.glancedSeconds, 1) } : {}), ...(p.noticed ? { noticed: p.noticed } : {}), ...(p.heardSeconds ? { heardSeconds: round(p.heardSeconds, 1) } : {}),
   spotsAt: p.spotsAt, trace: p.trace,
 });
 
@@ -302,13 +343,20 @@ export function judge(rules, run, { grid, newcomers = null } = {}) {
       const B = rules.glance.beacon, r = roundAt(B, c.ms);
       if (r !== lastRound) {
         lastRound = r;
-        const crowd = Object.values(readings[c.i].agents ?? {}).filter((a) => dist(a, pup) <= rules.glance.crowdDistance).length;
+        // The crowd: Season 4 counted every agent near the dog; Season 4.1 (crowd: "players") only the run's
+        // players still in it, so passers-by don't make it look back.
+        const inRange = (a) => a && dist(a, pup) <= rules.glance.crowdDistance;
+        const crowd = rules.glance.crowd === 'players'
+          ? players.filter((p) => !p.out && inRange(own(readings[c.i].agents, p.id))).length
+          : Object.values(readings[c.i].agents ?? {}).filter(inRange).length;
         if (glanceBegins(rules.glance, run.beacon?.[r], crowd)) begins.push(roundTime(B, r));
       }
     }
     glanceNow = glanceState(rules.glance, begins, c.ms);
     const glance = glanceNow === 'looking', pupPrev = prev ? pupAt(prev) : null;
-    for (const p of players) if (!p.out) step(rules, p, own(readings[c.i].agents, p.id), pup, h, c.ms, dt, sees, readings[c.i].agents, { glance, pupPrev });
+    const glanceBegin = glance ? glanceBeginAt(rules.glance, begins, c.ms) : null;
+    const noticed = glance && rules.glance?.closest ? noticedBy(rules, players, readings[c.i].agents, pup, h, sees) : null;
+    for (const p of players) if (!p.out) step(rules, p, own(readings[c.i].agents, p.id), pup, h, c.ms, dt, sees, readings[c.i].agents, { glance, pupPrev, noticed, glanceBegin });
     prev = c; lastMs = c.ms;
     if (laps >= W.laps) { end = c; break; }
   }
@@ -387,14 +435,20 @@ export function practice(rules, readings, { grid, beacon = null } = {}) {
       const B = rules.glance.beacon, r = roundAt(B, c.ms);
       if (r !== plast) {
         plast = r;
-        const crowd = Object.values(agents).filter((a) => dist(a, pup) <= rules.glance.crowdDistance).length;
+        const inRange = (a) => a && dist(a, pup) <= rules.glance.crowdDistance;
+        const crowd = rules.glance.crowd === 'players'
+          ? [...live.values()].filter((s) => !s.p.out && inRange(own(agents, s.p.id))).length
+          : Object.values(agents).filter(inRange).length;
         if (glanceBegins(rules.glance, beacon[r], crowd)) pbegins.push(roundTime(B, r));
       }
     }
     const glanceNow = glanceState(rules.glance, pbegins, c.ms);
+    const looking = glanceNow === 'looking';
+    const glanceBegin = looking ? glanceBeginAt(rules.glance, pbegins, c.ms) : null;
+    const noticed = looking && rules.glance?.closest ? noticedBy(rules, [...live.values()].map((s) => s.p), agents, pup, h, sees) : null;
     for (const [id, s] of live) {
       if (crossed) s.laps++;
-      step(rules, s.p, own(agents, id), pup, h, c.ms, dt, sees, agents, { glance: glanceNow === 'looking', pupPrev: prev ? readings[prev.i].pup : null });
+      step(rules, s.p, own(agents, id), pup, h, c.ms, dt, sees, agents, { glance: looking, pupPrev: prev ? readings[prev.i].pup : null, noticed, glanceBegin });
       if (s.p.out) close(id, s, s.p.out.why, c.ms);
     }
     for (const id of [...shaken]) if (!(dist(own(agents, id), pup) <= rules.lostDistance)) shaken.delete(id);

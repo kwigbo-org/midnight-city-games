@@ -8,8 +8,10 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 if [ "${1:-}" = v4 ]; then compact compile "$HERE/../contract/tail-pot-v4.compact" "$HERE/contract/managed/tail-pot-v4"; exit 0; fi
 if [ "${1:-}" = v5 ]; then compact compile "$HERE/../contract/tail-pot-v5.compact" "$HERE/contract/managed/tail-pot-v5"; exit 0; fi
+if [ "${1:-}" = v6 ]; then compact compile "$HERE/../contract/tail-pot-v6.compact" "$HERE/contract/managed/tail-pot-v6"; exit 0; fi
 compact compile "$HERE/../contract/tail-pot.compact" "$HERE/contract/managed/tail-pot"
 compact compile "$HERE/../contract/tail-pot-v2.compact" "$HERE/contract/managed/tail-pot-v2"
 compact compile "$HERE/../contract/tail-pot-v3.compact" "$HERE/contract/managed/tail-pot-v3"
 compact compile "$HERE/../contract/tail-pot-v4.compact" "$HERE/contract/managed/tail-pot-v4"
 compact compile "$HERE/../contract/tail-pot-v5.compact" "$HERE/contract/managed/tail-pot-v5"
+compact compile "$HERE/../contract/tail-pot-v6.compact" "$HERE/contract/managed/tail-pot-v6"

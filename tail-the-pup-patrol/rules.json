@@ -1,6 +1,6 @@
 {
   "challenge": "tail-the-pup-patrol",
-  "status": "Season 4: see SEAL.sha256",
+  "status": "Rules v4.1: see SEAL.sha256",
   "kind": "tailing",
   "subject": {
     "name": "Central Patrol 01",
@@ -169,7 +169,13 @@
     "cueSeconds": 2,
     "seconds": 3,
     "distance": 4,
-    "rule": "Season 4: the dog glances behind it now and then, more often the more agents are near it. Each round of the drand quicknet beacon (a public random value every 3 s that nobody can know before it's published, and anyone can verify with its public key) may begin a glance: the chance is perAgentPerSecond for every agent within crowdDistance tiles of the dog at that round's first reading, at most maxPerSecond, over the round's seconds; the round's randomness (its first 13 hex digits as a fraction) decides it. The glance takes effect cueSeconds after the round's time (the cue) and lasts `seconds`; during it the dog sees anyone behind it within `distance` tiles with a clear line of sight, as if in front. Newcomers are ignored by glances. The recorder writes each round's randomness into the run file (beacon)"
+    "rule": "Rules v4.1: the dog glances behind it now and then, more often the more players of the run are within crowdDistance tiles of it. Each round of the drand quicknet beacon (a public random value every 3 s that nobody can know before it's published, and anyone can verify with its public key) may begin a glance: the chance is perAgentPerSecond for every player still in the run within crowdDistance tiles of the dog at that round's first reading (passers-by don't count), at most maxPerSecond, over the round's seconds; the round's randomness (its first 13 hex digits as a fraction) decides it. The glance takes effect cueSeconds after the round's time (the cue) and lasts `seconds`. While it looks back it notices one player: the closest one behind it (not in front) within closest.distance tiles with a clear line of sight (fish lets it see through thin walls), ties by agent id. It looks for the whole glance: anyone who is the closest one behind it at some moment of the glance is noticed, each player once per glance. Being noticed adds closest.impact to suspicion at once, once per glance, not drained on that reading (closest.alsoSeen false: not the per-second climb as well). Newcomers are ignored by glances. The recorder writes each round's randomness and signature into the run file (beacon, beaconSignatures).",
+    "crowd": "players",
+    "closest": {
+      "distance": 6,
+      "impact": 1.5,
+      "alsoSeen": false
+    }
   },
   "pace": {
     "distance": 4,

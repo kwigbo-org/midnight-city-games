@@ -1,6 +1,6 @@
 // Deploy the Tail pot on Preview: two judges, an owner, a 60-second window for the rehearsal.
 import { readFileSync } from 'node:fs';
-import { deployContract } from '@midnight-ntwrk/midnight-js-contracts';
+import { deployContract } from '@midnightntwrk/midnight-js-contracts';
 import { KEYS, bytes, sha, NIGHT, walletUp, loadContract, saveDeployment, deployment, PRIVATE_STATE_ID } from './pot.mjs';
 if (deployment()) { console.log('already deployed:', deployment().address); process.exit(0); }
 const { compiled, pureCircuits } = await loadContract();
