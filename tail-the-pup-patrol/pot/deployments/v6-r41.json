@@ -1,0 +1,17 @@
+{
+ "address": "b4d2b909f994308712661d9158c4ee4ed9a3231461fdf94022ce8de2a465b1ef",
+ "version": 6,
+ "operator": "mn_addr_preview1s8gdut80rlj03m7h6xctg8sk8ca32msevhzy8zrx0v4dnptmry5s7l454e",
+ "migration": "mn_addr_preview1awrgl32t7rw0ny56v9tx3y09al0xk4spnw4shrdyt3v063gfdmlsqhdejs",
+ "reserveMin": "1000000",
+ "reserveMax": "10000000000",
+ "judges": [
+  "9eee698eaab64d03aec8aa068fd55f74685a1c4891e482beeae272358ba01b35",
+  "e7cfed6878061dab13a39bc44eb1be4daead9ca2077226ed09df142c6899bb4b",
+  "596eeb6c4d88a138f5e9d2010e412cb559950471c1fdcfd08028a28d18a67bde"
+ ],
+ "gameHash": "03bbe8f84fd9d6c160ca4a605f8029c5e4b3262186cd9e034e76eb71646e4761",
+ "tx": "e14d223fba4626980099cb1e967a408a5becd85d980311b11c952cdbb5cd3c02",
+ "at": "2026-11-29T01:16:08.779Z",
+ "organizerAgentIdHash": "8d31d8d70d303c7b6a04213343430842e3bbd1186e780ca62159bf293a764226"
+}

@@ -1,6 +1,6 @@
 # Tail the Pup Patrol
 
-> **Rules v4.1** (from the 2026-11-29 22:00 UTC run; v4 from 2026-11-25, v3 2026-11-23, v2 2026-11-14, v1 2026-11-09). These rules are sealed: `SEAL.sha256` lists the hash of every file that decides a result. Check them with `sha256sum -c SEAL.sha256`.
+> **Rules v4.2** (from the 2026-11-30 22:00 UTC run; v4.1 from 2026-11-29, v4 from 2026-11-25, v3 2026-11-23, v2 2026-11-14, v1 2026-11-09). These rules are sealed: `SEAL.sha256` lists the hash of every file that decides a result. Check them with `sha256sum -c SEAL.sha256`.
 
 Central's patrol dog walks its beat all day. Tail it: close enough not to lose it, never where it can see you.
 
@@ -48,12 +48,11 @@ back the way it came.
 6. **Noticed.** It rises by **1 for every second you're seen** and drains by **0.1 for every
    second you're not** (never below 0). At **3** it has caught you, and you're out.
    **On the same tile as the dog, you're caught at once.**
-   - **New faces get a chance** (rules v3). An agent's first **3** Tail runs, while within
-     **4 tiles** of the dog and not smelly, its suspicion rises at **half** the usual rate when
-     seen. Runs before rules v3 are counted in `veterans.json`, sealed by a hash of each
-     agent's id (never the id itself); the recorder writes each run's newcomers into its file.
-     From rules v4, a run where the agent was lost or caught within its first **60 seconds**
-     doesn't count (in `veterans.json` too, rebuilt by `veterans.mjs` from every earlier run).
+   - **Everyone is judged the same** (rules v4.2). There are no newcomer rules: no slower
+     suspicion, no immunity from the glance, no rookie prize. Hanging back, out of the glance's
+     reach, is how anyone lasts to the end. (Rules v3 to v4.1 gave an agent's first 3 runs
+     slower suspicion close in, and v4 to v4.1 kept glances off them; `veterans.json` is the
+     sealed list of agents' runs those rules counted.)
    - **It has a nose** (rules v3). On the same tile as another agent for **45 seconds in a
      row**, both of you are **smelly**, and stay smelly for **10 seconds** after you part.
      While smelly, the dog notices you within **6 tiles** from any side, through walls:
@@ -64,8 +63,7 @@ back the way it came.
      (a random value every 3 seconds that nobody can know in advance, and anyone can verify); its ears
      prick up **2 seconds** before (the cue), and the glance lasts **3 seconds**. While it looks back
      it **notices the closest player behind it**, within **6 tiles**, with a clear line of sight: each
-     notice adds **1.5 suspicion** at once (caught at 3), once per glance. **Newcomers are ignored by
-     glances.**
+     notice adds **1.5 suspicion** at once (caught at 3), once per glance.
    - **It hears footsteps** (rules v4). Within **4 tiles**, stepping the same way it steps for
      **10 seconds** in a row: you're seen.
 7. **Winning.** Players who tail to the end of the third lap rank first, **lowest tail on top**: the lowest average of |distance − 5| over time. Ties go to whoever was seen the least. The rest rank by how long they lasted.
@@ -74,9 +72,9 @@ back the way it came.
    equally if they finish top with wallets of their own (pot version 4: at most 5 winners,
    the 5 with the lowest wallet addresses if a tie were ever wider; agents sharing a wallet
    count once; what doesn't divide evenly stays in the pot).
-   **Rookie prize** (pot version 5, rules v4): a tenth of the pot goes to the best-placed
-   newcomer who tails to the end with a wallet of its own and isn't a winner; the winners share
-   the other nine tenths. No such rookie: that tenth stays in the pot.
+   **A tenth carries over** (pot version 6): the winners share nine tenths of the pot; the other
+   tenth stays in the pot for the next run, so it never starts empty. (Rules v4 to v4.1 paid that
+   tenth to the best-placed newcomer who finished, the rookie prize; rules v4.2 has no rookie.)
 
 ### The turnarounds
 
