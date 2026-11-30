@@ -324,7 +324,10 @@ test('feed: drift counts the agents that disagree', () => {
 });
 
 // ---- Season 3: smell, newcomers, shared places ----------------------------------------------
-const s3 = { ...rules, smell: file.smell, newcomer: file.newcomer };
+// The newcomer rules (rules v3 to v4.1; removed in v4.2): the judge still applies them to runs judged under those
+// rules, so they stay tested with this copy of the v4.1 section.
+const NC41 = { runs: 3, quickExitSeconds: 60, within: 4, suspicionFactor: 0.5, veterans: 'veterans.json', seasonFrom: '2026-11-25' };
+const s3 = { ...rules, smell: file.smell, newcomer: NC41 };
 const beside = (tiles, dx) => (sec, s) => { const p = at(s - tiles); return { ...p, x: p.x + dx }; };
 
 test('smell: a short shared tile is nothing; a long one makes both smelly, and the nose finds them', () => {
@@ -430,8 +433,8 @@ test('back glance: the beacon round decides it; the chance grows with the crowd,
 // A beacon that begins a glance every round (randomness 0), for the synthetic runs.
 const allRounds = (r) => { const B = file.glance.beacon, out = {}; const a = roundAt(B, Date.parse(r.readings[0].t)), b = roundAt(B, Date.parse(r.readings.at(-1).t)); for (let k = a; k <= b; k++) out[k] = '0'.repeat(64); return { ...r, beacon: out }; };
 
-test('back glance: newcomers are ignored by it', () => {
-  const g = { ...rules, pace: undefined };
+test('back glance (v4 to v4.1): newcomers are ignored by it', () => {
+  const g = { ...rules, pace: undefined, newcomer: NC41 };
   const r = allRounds(run({ n: behind(3.6) }, { seconds: 700 }));
   const vet = byId(judge(g, r)), fresh = byId(judge(g, r, { newcomers: new Set(['n']) }));
   assert.ok(vet.n.glancedSeconds > 0);
@@ -500,17 +503,17 @@ test('beacon: a real drand quicknet round verifies; a changed round, randomness 
   assert.equal(verifyRound(B, r, rand, undefined), false);
 });
 
-test('newcomers: a run lost or caught within quickExitSeconds does not count', () => {
-  const NC = file.newcomer;
+test('newcomers (v4 to v4.1): a run lost or caught within quickExitSeconds does not count', () => {
+  const NC = NC41;
   assert.equal(countsAsRun(NC, { status: 'lost', lastedSeconds: NC.quickExitSeconds - 1 }), false);
   assert.equal(countsAsRun(NC, { status: 'caught', lastedSeconds: 3 }), false);
   assert.equal(countsAsRun(NC, { status: 'caught', lastedSeconds: NC.quickExitSeconds }), true);
   assert.equal(countsAsRun(NC, { status: 'tailed to the end', lastedSeconds: 30 }), true);
   const run = (status, lastedSeconds) => ({ result: { players: [{ id: 'q', status, lastedSeconds }] } });
   const quick = [run('lost', 10), run('caught', 20), run('lost', 59), run('lost', 5)];
-  assert.deepEqual([...newcomersFor(file, {}, quick, ['q'], (id) => id)], ['q'], 'four quick exits: still new');
+  assert.deepEqual([...newcomersFor({ ...file, newcomer: NC41 }, {}, quick, ['q'], (id) => id)], ['q'], 'four quick exits: still new');
   const real = [run('lost', 61), run('caught', 300), run('tailed to the end', 560)];
-  assert.deepEqual([...newcomersFor(file, {}, real, ['q'], (id) => id)], [], 'three real runs: a veteran');
+  assert.deepEqual([...newcomersFor({ ...file, newcomer: NC41 }, {}, real, ['q'], (id) => id)], [], 'three real runs: a veteran');
 });
 
 test('beacon: a run file is complete only with every round from its first reading to its last, verified', () => {
@@ -542,4 +545,15 @@ test('beacon: a run file with bad reading times is refused, not passed with no r
   // Out of order (a reconnect): the range still spans earliest to latest.
   const at = (k) => new Date((B.genesis + (k - 1) * B.period) * 1000 + 500).toISOString();
   assert.deepEqual(neededRounds(B, { readings: [{ t: at(10) }, { t: at(12) }, { t: at(9) }] }), [9, 10, 11, 12]);
+});
+
+test('rules v4.2: every agent is judged the same: no newcomers, whatever a run file says', () => {
+  assert.equal(file.newcomer, undefined);
+  assert.equal(newcomersFor(file, {}, [], ['a', 'b'], (id) => id).size, 0);
+  const g = { ...rules, pace: undefined };
+  const r = allRounds(run({ n: behind(3.6) }, { seconds: 700 })); r.newcomers = ['n'];
+  const listed = byId(judge(g, r)), plain = byId(judge(g, allRounds(run({ n: behind(3.6) }, { seconds: 700 }))));
+  assert.equal(listed.n.newcomer, undefined);
+  assert.equal(listed.n.status, plain.n.status); assert.equal(listed.n.lastedSeconds, plain.n.lastedSeconds);
+  assert.ok(listed.n.glancedSeconds > 0, 'the glance sees a listed newcomer too');
 });
