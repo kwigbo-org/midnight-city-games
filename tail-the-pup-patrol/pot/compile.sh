@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compile the pot contract into contract/managed/tail-pot, where the kit (lib/midnight.mjs) loads it.
-# Needs the Compact toolchain: compiler 0.36.0 (language 0.28), as the live pots were built with.
+# Needs the Compact toolchain: compiler 0.37.0 (language 0.29), as the live pots are built with (pots before the 0.37 switch: 0.36.0).
 #   ./compile.sh            (run on the judge's machine; ~20 s with proving keys per contract)
 # Compiles every pot contract: tail-pot (v1), v2, v3, v4 and v5 (the live pot from 2026-11-25, Season 4).
 # Only one: ./compile.sh v5 (or v4)

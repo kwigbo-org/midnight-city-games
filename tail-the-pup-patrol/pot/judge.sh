@@ -12,7 +12,8 @@
 #   judge.sh attest               (cron) post tonight's outcome from your own recording
 #   judge.sh record               (cron) record tonight's run
 #
-# Needs: Linux on UTC time, Node 22, Docker, git, the Compact compiler (`compact`, compiler 0.36.0), crontab.
+# Needs: Linux on UTC time, Node 22, Docker, git, curl, the Compact compiler (`compact`, the version the
+# release names: compiler 0.37.0 from judge tools release 4), crontab.
 # Lives in ~/tail-judge (TAIL_JUDGE_HOME): releases/<tag>/ (each verified checkout), current -> the
 # verified one in use, runs/ (your recordings: keep them, the newcomer rule counts them), judge.env.
 # Your secrets stay outside it: ~/judge-keys.json and ~/judge-wallet.json, readable only by you.
@@ -31,7 +32,7 @@ cd "$HOME_DIR"
 
 need() { command -v "$1" >/dev/null || die "$1 isn't installed (${2:-})"; }
 checks() {
-  need node "Node 22"; need docker; need git; need crontab; need compact "the Compact compiler, https://docs.midnight.network"
+  need node "Node 22"; need docker; need git; need curl; need crontab; need compact "the Compact compiler, https://docs.midnight.network"
   [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || die "Node 22 or later is needed"
   # The run is at 22:00 UTC and the crons are written in UTC: the machine must keep UTC (not every cron
   # honours CRON_TZ).
@@ -89,7 +90,9 @@ verify_release() {
   # 3. The contract: compiled here from the published source, compared with the pot on chain.
   # Packages as locked, with no install scripts run.
   (cd "$g/pot" && npm ci --ignore-scripts --silent --no-audit --no-fund >/dev/null && ./compile.sh "v$version" >/dev/null) || die "$tag: install or compile failed"
-  local out; out=$(cd "$g/pot" && TAIL_POT_CONTRACT="tail-pot-v$version" node verify.mjs "$pot" 2>&1) || die "$tag: verify.mjs failed: $(tail -3 <<<"$out")"
+  # The maintenance authority's counter as recorded at deploy: nobody may have changed the contract since.
+  local counter; counter=$(field authorityCounter < "$dep" 2>/dev/null || true)
+  local out; out=$(cd "$g/pot" && TAIL_POT_CONTRACT="tail-pot-v$version" node verify.mjs "$pot" $counter 2>&1) || die "$tag: verify.mjs failed: $(tail -4 <<<"$out")"
   grep -q "^VERIFIED" <<<"$out" || die "$tag: the deployed contract doesn't match its source"
   grep -q "^game hash *$game" <<<"$out" || die "$tag: the pot's game hash on chain isn't $game"
   # 4. The pot is still open: one that has moved to a successor is a past season, never one to judge
@@ -123,6 +126,18 @@ export TAIL_RULES=$HOME_DIR/current/tail-the-pup-patrol/rules.json
 EOF
 }
 
+# The current release's pot, checked again: its circuits and its maintenance authority (verify.mjs).
+daily_check() {
+  local d=current/tail-the-pup-patrol v pot counter out
+  v=$(field version < "$d/judge-current.json"); pot=$(field pot < "$d/judge-current.json")
+  counter=$(field authorityCounter < "$d/pot/deployments/v$v.json" 2>/dev/null || true)
+  if out=$(cd "$d/pot" && TAIL_POT_CONTRACT="tail-pot-v$v" node verify.mjs "$pot" $counter 2>&1) && grep -q "^VERIFIED" <<<"$out"; then
+    rm -f "$HOME_DIR/STOP"; return 0
+  fi
+  printf '%s %s\n%s\n' "$(date -u +%FT%TZ)" "the pot no longer verifies: not attesting" "$(tail -6 <<<"$out")" > "$HOME_DIR/STOP"
+  die "the pot no longer verifies (see $HOME_DIR/STOP): not attesting until it does; tell the operator"
+}
+
 proof_server() {
   local image; image=$(field proofServer < current/tail-the-pup-patrol/judge-current.json)
   # Pinned by digest, from the signed release's own pointer.
@@ -135,6 +150,9 @@ proof_server() {
     docker run -d --name "$PROOF_NAME" --restart unless-stopped --memory 2g -p "127.0.0.1:$PROOF_PORT:6300" "$image" >/dev/null
     log "proof server: $image"
   fi
+  # Running isn't answering: wait until it serves (60 tries, about 2 to 4 minutes at worst), or say so.
+  local i; for i in $(seq 60); do curl -sf -m 2 "http://127.0.0.1:$PROOF_PORT/version" >/dev/null && return 0; sleep 2; done
+  die "the proof server on 127.0.0.1:$PROOF_PORT doesn't answer (docker logs $PROOF_NAME)"
 }
 
 crons() {
@@ -176,7 +194,12 @@ case "${1:-}" in
     [ -f judge.env ] || die "run setup first"
     . ./judge.env
     p=$(pointer); tag=$(field tag <<<"$p")
-    if [ "$(readlink current)" = "releases/$tag" ]; then log "up to date: $tag"; exit 0; fi
+    if [ "$(readlink current)" = "releases/$tag" ]; then
+      # Up to date: the contract is checked again anyway, every day. If its circuits or its maintenance
+      # authority changed since the release, STOP is written and attest posts nothing until it passes again.
+      if daily_check; then log "up to date: $tag (re-verified)"; exit 0; fi
+      die "the daily check failed: not attesting"
+    fi
     # Never backwards: the pointer is unsigned, so it may not move you to an older pot or season than the
     # signed release you're on (whose own pointer says what that is).
     cur=current/tail-the-pup-patrol/judge-current.json
@@ -185,6 +208,9 @@ case "${1:-}" in
     if [ "$nv" -lt "$cv" ] || { [ "$nv" -eq "$cv" ] && [ "$ns" -lt "$cs" ]; }; then die "the pointer names an older pot or season ($tag) than the one you're on: not going back"; fi
     verify_release "$tag" "$(field pot <<<"$p")" "$(field gameHash <<<"$p")" "$(field version <<<"$p")"
     switch_to "$tag"; env_file "$TAIL_JUDGE_SLOT"; proof_server
+    # Switched to the new release, verified with its pot (verify_release): a STOP left by an earlier check
+    # goes. Not when switch_to held off (the run's hours): the current release is unchanged then.
+    if [ "$(readlink current)" = "releases/$tag" ]; then rm -f "$HOME_DIR/STOP"; fi
     ;;
   status)
     [ -f judge.env ] || die "run setup first"
@@ -205,6 +231,7 @@ case "${1:-}" in
     ;;
   attest)
     [ -f judge.env ] || die "run setup first"
+    [ -f "$HOME_DIR/STOP" ] && die "not attesting: $(head -1 "$HOME_DIR/STOP") (judge.sh update clears it once the pot verifies)"
     . ./judge.env
     cd current/tail-the-pup-patrol/pot
     run=$(node call-v3.mjs run-id | cut -d' ' -f1)

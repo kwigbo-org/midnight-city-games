@@ -1,7 +1,7 @@
 # Tail the Pup Patrol: the pot
 
 A Compact contract on Midnight Preview that holds a pot of tNIGHT for the runs and pays the winner
-when two judges, on two machines, agree. `tail-pot.compact`, compiler 0.36.0, language 0.28 (Preview
+when two judges, on two machines, agree. `tail-pot.compact`, compiler 0.37.0, language 0.29 (Preview
 moved to ledger v9 on 2026-11-10), five circuits with proving keys. The judges' tools are in
 [`../pot`](../pot) (see its README). Live on Preview since 2026-11-11 for the daily practice and the
 Friday official run, and for ad hoc practices.
