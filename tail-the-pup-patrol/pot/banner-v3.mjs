@@ -29,6 +29,33 @@ export const WIDTH = 1200, HEIGHT = 200, MAX_BYTES = 300 * 1024;
 const PENDING = fileURLToPath(new URL('./banners-pending/', import.meta.url));
 
 // The image's type and size from its own bytes (no image library): PNG, JPEG or WebP, else null.
+// Take a run's banner down (the caller holds the banners lock): the record says rejected (with why), the
+// shown image leaves the site unless another run still shows it, and the sponsor's wallet is refused from
+// then on (the operator's rule). The banner's click-through link goes with it. Returns the refused wallet.
+export function takeDown(web, state, refused, runId, reason, wallet) {
+  const s = state[runId] ?? {};
+  state[runId] = { hash: s.hash, wallet: wallet ?? s.wallet ?? null, link: s.link, ...(s.click ? { click: s.click } : {}), status: 'rejected', reason: reason || 'not approved', decidedAt: new Date().toISOString() };
+  const shown = /^banners\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(s.file ?? '') ? s.file : null;
+  if (shown && !Object.values(state).some((x) => x.status === 'approved' && x.file === shown) && existsSync(`${web}/${shown}`)) unlinkSync(`${web}/${shown}`);
+  const w = wallet ?? s.wallet ?? null;
+  if (w && !refused[w]) refused[w] = { since: new Date().toISOString(), run: runId, reason: reason || 'banner taken down' };
+  return w;
+}
+// A banner's click-through link, checked as sponsor.kwigbo.com checks it (sponsor-slots/web/src/main.js
+// linkProblem; the sponsor page has the same): null if fine, else why not.
+export function linkProblem(link) {
+  if (Buffer.byteLength(link, 'utf8') > 200) return 'the link is longer than 200 characters';
+  let u; try { u = new URL(link); } catch { return "the link isn't a web address"; }
+  if (u.protocol !== 'https:') return 'the link must start with https://';
+  if (u.username || u.password || (u.port && u.port !== '443')) return 'use a plain https link (no username, password or port)';
+  if (u.href !== link) return `write the link as ${u.href}`;
+  return null;
+}
+// What a bid names: sha256(image), or with a link sha256(sha256(image) || link) (sponsor.kwigbo.com's fingerprint).
+export const bannerHash = (body, link) => {
+  const plain = createHash('sha256').update(body).digest();
+  return link ? createHash('sha256').update(Buffer.concat([plain, Buffer.from(link, 'utf8')])).digest('hex') : plain.toString('hex');
+};
 export function imageInfo(b) {
   if (b.length > 24 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
     return { type: 'png', width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
@@ -214,16 +241,13 @@ async function main() {
     save();
     console.log(`${runId}: approved, on the site`);
   } else {
-    state[runId] = { hash: s.hash, wallet: s.wallet ?? null, link: s.link, status: 'rejected', reason: rest.join(' ') || 'not approved', decidedAt: new Date().toISOString() };
-    save();
-    // Shown already (an upload shows at once): it leaves the site, unless another run still shows it.
-    const shown = /^banners\/[0-9a-f]{64}\.(png|jpg|webp)$/.test(s.file ?? '') ? s.file : null;
-    if (shown && !Object.values(state).some((x) => x.status === 'approved' && x.file === shown) && existsSync(`${web}/${shown}`)) unlinkSync(`${web}/${shown}`);
     // Its sponsor is refused from now on: the wallet whose bid the banner came with (recorded when it was
     // uploaded or fetched), else the run's top bidder now (whose bid names this same banner).
     // (reject only acts on the banner of the run's top bid: the hash was checked above.)
-    const wallet = s.wallet ?? (s.hash === hash && l.topWallet.member(r) ? v3.hex(l.topWallet.lookup(r)) : null);
-    if (wallet && !refused[wallet]) { refused[wallet] = { since: new Date().toISOString(), run: runId, reason: rest.join(' ') || 'banner taken down' }; saveRefused(); }
+    const before = Object.keys(refused).length;
+    const wallet = takeDown(web, state, refused, runId, rest.join(' '), s.wallet ?? (s.hash === hash && l.topWallet.member(r) ? v3.hex(l.topWallet.lookup(r)) : null));
+    save();
+    if (Object.keys(refused).length !== before) saveRefused();
     console.log(`${runId}: rejected: the banner is off the site; its sponsor (wallet ${wallet?.slice(0, 12) ?? '?'}…) is refused from now on`);
   }
 }

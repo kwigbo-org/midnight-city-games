@@ -26,7 +26,7 @@ without trusting the operator. This guide is everything you need.
 
 `judge.sh` (in this folder) sets a judge up and keeps it up to date, and verifies everything before
 it uses it. On a small always-on Linux server kept on UTC time, with Node 22, Docker, git and the
-Compact compiler (`compact`, compiler 0.36.0):
+Compact compiler (`compact`, compiler 0.37.0: `compact update 0.37.0`):
 
 ```sh
 git clone --branch tail-judge-tools-v5 --depth 1 https://github.com/kwigbo-org/midnight-city-games.git tail-tools
@@ -99,7 +99,7 @@ You don't take the operator's word for the rules, the judge or the contract.
    sha256sum SEAL.sha256             # the game hash: must match the one the site and the contract show
    ```
 2. **The contract is the published source.** Compile `contract/tail-pot-v5.compact` yourself (Compact
-   compiler 0.36.0) and compare it with the deployed pot:
+   compiler 0.37.0) and compare it with the deployed pot:
    ```sh
    ./compile.sh v5
    TAIL_POT_CONTRACT=tail-pot-v5 node verify.mjs 9292d1cddb4025c7e4cb2401b31a929528f02ce52d0ad4b732e4539a1af725d4

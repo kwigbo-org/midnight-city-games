@@ -114,12 +114,19 @@ if (cmd === 'open-run') {
   args = [secretOf(who), v3.slotOf(who), v3.sha(runId), start, p.reserve, p.step];
   after = () => v3.saveOpenedRunV3(dep.address, runId, { start: iso(start), reserve: String(p.reserve), step: String(p.step), reserveUsd: p.reserveUsd, stepUsd: p.stepUsd, priceUsd: p.priceUsd, source: p.source, pricedAt: p.at });
 } else if (cmd === 'bid') {
+  // --click <https URL>: the banner's click-through link, bound with the image as the sponsor page binds it
+  // (the bid names sha256(sha256(image) || link)); the upload then needs the same link.
+  const ci = a.indexOf('--click'), click = ci >= 0 ? a[ci + 1] : null;
+  if (ci >= 0) a.splice(ci, 2);
   const [runId, addr, amount, image, link] = a;
-  need(RUN_ID.test(runId ?? '') && ADDR.test(addr ?? '') && /^[1-9][0-9]*$/.test(amount ?? '') && image && link,
-    'usage: bid <run id> <mn_addr_preview1…> <atomic> <image file> <https link>');
-  const hash = new Uint8Array(createHash('sha256').update(readFileSync(image)).digest());
+  need(RUN_ID.test(runId ?? '') && ADDR.test(addr ?? '') && /^[1-9][0-9]*$/.test(amount ?? '') && image && link && (ci < 0 || click),
+    'usage: bid <run id> <mn_addr_preview1…> <atomic> <image file> <https link> [--click <https link>]');
+  // The same check as the sponsor page and the upload: a link they'd refuse could never be uploaded.
+  const { linkProblem, bannerHash } = await import('./banner-v3.mjs');
+  if (click) { const lp = linkProblem(click); need(!lp, `--click: ${lp}`); }
+  const hash = new Uint8Array(Buffer.from(bannerHash(readFileSync(image), click), 'hex'));
   args = [v3.sha(runId), user(v3.addressBytes(addr)), BigInt(amount), hash, v3.linkBytes(link)];
-  console.log(`bid ${tn(BigInt(amount))} tNIGHT on ${runId} for ${addr.slice(0, 22)}…, banner ${v3.hex(hash).slice(0, 12)}… at ${link}`);
+  console.log(`bid ${tn(BigInt(amount))} tNIGHT on ${runId} for ${addr.slice(0, 22)}…, banner ${v3.hex(hash).slice(0, 12)}… at ${link}${click ? `, opening ${click}` : ''}`);
 } else if (cmd === 'add') {
   const [amount] = a;
   need(/^[1-9][0-9]*$/.test(amount ?? ''), 'usage: add <atomic>');
@@ -212,8 +219,13 @@ if (cmd === 'open-run') {
   args = [secretOf(who), v3.slotOf(who), { slot: v3.slotOf(slot), key: key === 'empty' ? v3.ZERO : v3.bytes(key), nonce: v3.bytes(n) }];
 } else { console.log('unknown command'); process.exit(1); }
 
+const NO_DUST = Symbol('no DUST'); // reported already: only the exit code is left to set
 const { w, p } = await walletUp();
 try {
+  // No DUST, no fees: say so at once (instead of failing to balance the transaction, then retrying).
+  const { firstValueFrom } = await import('rxjs');
+  const dust = (await firstValueFrom(w.wallet.state())).dust.balance(new Date());
+  if (dust === 0n) { console.log(`${cmd} failed: this wallet has no DUST for fees. Register its tNIGHT for DUST (node status.mjs fund) and wait for DUST to build up, then try again.`); throw NO_DUST; }
   await p.privateStateProvider.forContract(dep.address).set(PRIVATE_STATE_ID, {});
   const submit = () => submitCallTx(p, { compiledContract: compiled, contractAddress: dep.address, privateStateId: PRIVATE_STATE_ID, circuitId, args });
   // The node rejects a transaction built on fee coins this wallet just spent (calls in quick
@@ -228,6 +240,6 @@ try {
   }
   if (after) after();
   console.log(`${cmd} ok: tx ${r.public.txHash} block ${r.public.blockHeight}`);
-} catch (e) { console.log(`${cmd} failed: ${String(e?.message ?? e).slice(0, 300)}`); process.exitCode = 1; }
+} catch (e) { if (e !== NO_DUST) console.log(`${cmd} failed: ${String(e?.message ?? e).slice(0, 300)}`); process.exitCode = 1; }
 finally { await w.wallet.stop().catch(() => {}); }
 process.exit(process.exitCode ?? 0);

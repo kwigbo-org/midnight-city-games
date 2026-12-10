@@ -5,7 +5,7 @@ An outside judge: see [`JUDGE.md`](JUDGE.md).
 What the two judges run around [`../contract/tail-pot.compact`](../contract/tail-pot.compact). How the
 pot works and why: [`../contract/DESIGN.md`](../contract/DESIGN.md).
 
-Midnight Preview, ledger v9: compiler 0.36.0, midnight-js 5.0.0, wallet-sdk 2.0.0, proof server
+Midnight Preview, ledger v9: compiler 0.37.0, midnight-js 6.0.0, wallet-sdk 2.0.1, proof server
 9.0.1. Keys, seeds and wallet state never go in this repo.
 
 ## Setup on a judge's machine

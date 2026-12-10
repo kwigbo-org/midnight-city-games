@@ -191,3 +191,31 @@ export function providers(w) {
 }
 
 export const hex = (b) => Buffer.from(b).toString('hex');
+
+// ---- the contract's maintenance authority ----------------------------------------------------------
+// midnight-js's deployContract quietly makes a signing key the contract's maintenance authority (a
+// committee of 1, threshold 1) and keeps it in the deployer's private-state store: whoever holds it can
+// replace the contract's circuits. retireAuthority hands the authority to a fresh key that is never kept
+// (not an empty committee: that would need threshold 0, letting anyone change it), so nobody can.
+export async function retireAuthority(providers, compiled, address) {
+  const { submitReplaceAuthorityTx } = await import('@midnightntwrk/midnight-js-contracts');
+  // sampleSigningKey: a fresh random key from the ledger's own sampler (not a fixed one), kept by nobody.
+  const { sampleSigningKey } = await import('@midnightntwrk/midnight-js-protocol/v9/compact-runtime');
+  const { ContractState } = await import('@midnight-ntwrk/compact-runtime');
+  await submitReplaceAuthorityTx(providers, compiled, address)(sampleSigningKey());
+  await providers.privateStateProvider.removeSigningKey(address);
+  // The indexer can lag the chain: read the authority back until it shows the change (up to 2 minutes).
+  for (let i = 0; ; i++) {
+    const read = await publicData().queryContractState(address); // null while the indexer hasn't the contract yet
+    const auth = read ? authorityOf(read.contractState.deserialize({ v9: ContractState })) : null;
+    if (auth && auth.counter !== '0') return auth;
+    if (i >= 24) throw new Error(`the indexer still shows ${address}'s maintenance authority unchanged after 2 minutes: check it with verify.mjs`);
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+}
+// The authority as the chain holds it: { counter, keys, threshold, committee } (committee: each key as JSON).
+// counter 0: never changed since the deploy, so the deployer's key may still hold it.
+export function authorityOf(state) {
+  const ma = state.maintenanceAuthority;
+  return { counter: String(ma.counter), keys: ma.committee.length, threshold: Number(ma.threshold), committee: ma.committee.map((k) => JSON.stringify(k)) };
+}

@@ -1,11 +1,11 @@
 {
- "tag": "tail-judge-tools-v6-r42",
- "release": 3,
+ "tag": "tail-judge-tools-v6-r4",
+ "release": 4,
  "season": 4,
  "rules": "4.2",
  "version": 6,
  "pot": "afd0cedb7b0291ebfefc4cbe7e98125cf916ba967a824b7a9db755798f7093bf",
  "gameHash": "bf6858978095c4a849eb79c923597ea9da6b65a3458f50495e558323273da967",
  "proofServer": "midnightntwrk/proof-server:9.0.1@sha256:90e36a14f92c2004127f0ed1cfd6ee89d770cf1f6e9cd7f02026ffd4ecb42f37",
- "compiler": "0.36.0"
+ "compiler": "0.37.0"
 }

@@ -1,6 +1,7 @@
 {
  "address": "afd0cedb7b0291ebfefc4cbe7e98125cf916ba967a824b7a9db755798f7093bf",
  "version": 6,
+ "authorityCounter": "1",
  "operator": "mn_addr_preview1s8gdut80rlj03m7h6xctg8sk8ca32msevhzy8zrx0v4dnptmry5s7l454e",
  "migration": "mn_addr_preview1awrgl32t7rw0ny56v9tx3y09al0xk4spnw4shrdyt3v063gfdmlsqhdejs",
  "reserveMin": "1000000",
